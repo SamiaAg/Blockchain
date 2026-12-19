@@ -1,0 +1,20 @@
+# Fichiers objets C
+*.o
+
+# Fichiers exécutables
+*.exe
+*.out
+
+# Fichiers temporaires
+*.tmp
+
+# Fichiers de sauvegarde
+*.bak
+
+# Fichiers de configuration des éditeurs
+.vscode/
+.idea/
+
+# Fichiers du système
+.DS_Store
+Thumbs.db
