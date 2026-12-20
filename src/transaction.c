@@ -20,3 +20,21 @@ Transaction *createTransaction(int id, const char *sender,
 
     return t;
 }
+void addTransaction(Transaction **head, Transaction *newTransaction) {
+    if (head == NULL || newTransaction == NULL) {
+        return;
+    }
+
+    if (*head == NULL) {
+        *head = newTransaction;
+        return;
+    }
+
+    Transaction *current = *head;
+
+    while (current->next != NULL) {
+        current = current->next;
+    }
+
+    current->next = newTransaction;
+}
