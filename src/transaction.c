@@ -58,3 +58,14 @@ void displayTransactions(Transaction *head) {
         current = current->next;
     }
 }
+void destroyMempool(Transaction **head) {
+    Transaction *current = *head;
+
+    while (current != NULL) {
+        Transaction *temp = current;
+        current = current->next;
+        free(temp);
+    }
+
+    *head = NULL;
+}
