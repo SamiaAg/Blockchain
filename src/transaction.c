@@ -38,3 +38,23 @@ void addTransaction(Transaction **head, Transaction *newTransaction) {
 
     current->next = newTransaction;
 }
+void displayTransactions(Transaction *head) {
+    Transaction *current = head;
+
+    if (current == NULL) {
+        printf("Mempool is empty.\n");
+        return;
+    }
+
+    while (current != NULL) {
+        printf("Transaction ID: %d\n", current->tx_id);
+        printf("Sender: %s\n", current->sender);
+        printf("Receiver: %s\n", current->receiver);
+        printf("Amount: %.2f\n", current->amount);
+        printf("Timestamp: %ld\n", current->timestamp);
+
+        printf("----------------------\n");
+
+        current = current->next;
+    }
+}
