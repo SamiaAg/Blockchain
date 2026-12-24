@@ -13,11 +13,20 @@ typedef struct Transaction {
     char receiver[ADDRESS_LENGTH];
     int64_t amount;
     int64_t timestamp;
+    int is_reward;
     struct Transaction *next;
 } Transaction;
 
-/* Creation */
+/* Creation of a normal transaction */
 Transaction *createTransaction(
+    int id,
+    const char *sender,
+    const char *receiver,
+    int64_t amount
+);
+
+/* Creation of a reward transaction */
+Transaction *createRewardTransaction(
     int id,
     const char *sender,
     const char *receiver,
@@ -30,7 +39,7 @@ int addTransaction(
     Transaction *newTransaction
 );
 
-/* Display */
+/* Display transactions */
 void displayTransactions(const Transaction *head);
 
 /* Detach selected transactions without freeing them */
@@ -48,7 +57,7 @@ int serializeTransaction(
     size_t bufferSize
 );
 
-/* Free Mempool */
+/* Free transactions */
 void destroyMempool(Transaction **head);
 
 #endif
