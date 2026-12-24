@@ -1,5 +1,5 @@
 
-#include "../include/transaction.h"
+#include "transaction.h"
 
 #include <stdio.h>
 #include <stdlib.h>
