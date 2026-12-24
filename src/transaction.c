@@ -7,7 +7,7 @@
 #include <time.h>
 #include <inttypes.h>
 
-/* 1. Create a new transaction */
+/* Create a transaction */
 Transaction *createTransaction(
     int id,
     const char *sender,
@@ -18,7 +18,9 @@ Transaction *createTransaction(
         sender[0] == '\0' || receiver[0] == '\0' ||
         strlen(sender) >= ADDRESS_LENGTH ||
         strlen(receiver) >= ADDRESS_LENGTH ||
-        amount <= 0) {
+        strchr(sender, '|') != NULL ||
+        strchr(receiver, '|') != NULL ||
+        id < 0 || amount <= 0) {
         return NULL;
     }
 
@@ -41,8 +43,7 @@ Transaction *createTransaction(
     return t;
 }
 
-
-/* 2. Add a transaction to the Mempool */
+/* Add a transaction to the Mempool */
 int addTransaction(
     Transaction **head,
     Transaction *newTransaction
@@ -59,40 +60,31 @@ int addTransaction(
 
     while (current != NULL) {
 
-        /* Avoid adding the same node twice */
-        if (current == newTransaction) {
-            return 0;
-        }
-
-        /* Avoid duplicate transaction IDs */
-        if (current->tx_id == newTransaction->tx_id) {
+        if (current == newTransaction ||
+            current->tx_id == newTransaction->tx_id) {
             return 0;
         }
 
         current = current->next;
     }
 
-    /* If the Mempool is empty */
     if (*head == NULL) {
         *head = newTransaction;
         return 1;
     }
 
-    /* Find the last node */
     current = *head;
 
     while (current->next != NULL) {
         current = current->next;
     }
 
-    /* Add the new transaction */
     current->next = newTransaction;
 
     return 1;
 }
 
-
-/* 3. Display all transactions in the Mempool */
+/* Display all transactions */
 void displayTransactions(const Transaction *head) {
 
     if (head == NULL) {
@@ -116,8 +108,7 @@ void displayTransactions(const Transaction *head) {
     }
 }
 
-
-/* 4. Detach selected transactions without freeing them */
+/* Detach selected transactions without freeing them */
 int detachTransactions(
     Transaction **mempool,
     const int tx_ids[],
@@ -145,12 +136,10 @@ int detachTransactions(
             current = current->next;
         }
 
-        /* ID not found */
         if (current == NULL) {
             return 0;
         }
 
-        /* Check duplicate IDs */
         for (size_t j = 0; j < i; j++) {
             if (tx_ids[i] == tx_ids[j]) {
                 return 0;
@@ -158,7 +147,7 @@ int detachTransactions(
         }
     }
 
-    /* Step 2: Detach the selected transactions */
+    /* Step 2: Detach the transactions */
     Transaction *resultHead = NULL;
     Transaction *resultTail = NULL;
 
@@ -173,13 +162,9 @@ int detachTransactions(
 
         Transaction *selected = *current;
 
-        /* Remove the node from the Mempool */
         *current = selected->next;
-
-        /* Separate the selected node */
         selected->next = NULL;
 
-        /* Add it to the detached list */
         if (resultHead == NULL) {
             resultHead = selected;
             resultTail = selected;
@@ -194,8 +179,35 @@ int detachTransactions(
     return 1;
 }
 
+/* Serialize a transaction for hashing */
+int serializeTransaction(
+    const Transaction *t,
+    char *buffer,
+    size_t bufferSize
+) {
+    if (t == NULL || buffer == NULL || bufferSize == 0) {
+        return 0;
+    }
 
-/* 5. Free all transactions in the Mempool */
+    int written = snprintf(
+        buffer,
+        bufferSize,
+        "%d|%s|%s|%" PRId64 "|%" PRId64,
+        t->tx_id,
+        t->sender,
+        t->receiver,
+        t->amount,
+        t->timestamp
+    );
+
+    if (written < 0 || (size_t)written >= bufferSize) {
+        return 0;
+    }
+
+    return 1;
+}
+
+/* Free all transactions in the Mempool */
 void destroyMempool(Transaction **head) {
 
     if (head == NULL) {
