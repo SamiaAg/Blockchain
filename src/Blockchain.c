@@ -243,6 +243,46 @@ int appendBlock(Blockchain *chain, Transaction *transactions, int difficulty) {
     return 1;
 }
 
+int blockchain_append_loaded_block(Blockchain *chain, Block *block) {
+    if (chain == NULL || block == NULL) {
+        return 0;
+    }
+    if (block->prev != NULL || block->next != NULL) {
+        return 0;
+    }
+
+    if (chain->head == NULL) {
+        if (block->index != 0) {
+            return 0;
+        }
+        chain->head = block;
+        chain->tail = block;
+        chain->length = 1;
+        if (block->difficulty >= BLOCK_MIN_DIFFICULTY &&
+            block->difficulty <= BLOCK_MAX_DIFFICULTY) {
+            chain->default_difficulty = block->difficulty;
+        }
+        return 1;
+    }
+
+    if (chain->tail == NULL) {
+        return 0;
+    }
+    if (block->index != chain->tail->index + 1) {
+        return 0;
+    }
+    if (strcmp(block->prev_hash, chain->tail->hash) != 0) {
+        return 0;
+    }
+
+    block->prev = chain->tail;
+    block->next = NULL;
+    chain->tail->next = block;
+    chain->tail = block;
+    chain->length++;
+    return 1;
+}
+
 int validateChain(const Blockchain *chain, ChainValidationReport *report) {
     if (chain == NULL || chain->head == NULL) {
         setReport(report, CHAIN_ERR_NULL, 0, "Blockchain vide ou NULL");
