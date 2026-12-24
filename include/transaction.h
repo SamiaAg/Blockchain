@@ -24,7 +24,7 @@ Transaction *createTransaction(
     int64_t amount
 );
 
-/* Addition */
+/* Addition to Mempool */
 int addTransaction(
     Transaction **head,
     Transaction *newTransaction
@@ -33,7 +33,7 @@ int addTransaction(
 /* Display */
 void displayTransactions(const Transaction *head);
 
-/* Detachment */
+/* Detach selected transactions without freeing them */
 int detachTransactions(
     Transaction **mempool,
     const int tx_ids[],
@@ -41,7 +41,14 @@ int detachTransactions(
     Transaction **detached
 );
 
-/* Memory release */
+/* Serialize a transaction for hashing */
+int serializeTransaction(
+    const Transaction *t,
+    char *buffer,
+    size_t bufferSize
+);
+
+/* Free Mempool */
 void destroyMempool(Transaction **head);
 
 #endif
