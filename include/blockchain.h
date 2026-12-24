@@ -47,7 +47,6 @@ typedef struct ChainValidationReport {
     char reason[128];
 } ChainValidationReport;
 
-
 int initBlockchain(Blockchain *chain, int difficulty);
 void freeBlockchain(Blockchain *chain);
 
@@ -57,6 +56,8 @@ int computeBlockHash(const Block *block, char out_hash[HASH_STR_LEN]);
 int meetsDifficulty(const char hash[HASH_STR_LEN], int difficulty);
 int mineBlock(Block *block, int difficulty);
 int appendBlock(Blockchain *chain, Transaction *transactions, int difficulty);
+
+int blockchain_append_loaded_block(Blockchain *chain, Block *block);
 
 int validateChain(const Blockchain *chain, ChainValidationReport *report);
 int isRewardTransaction(const Transaction *tx);
