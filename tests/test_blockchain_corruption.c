@@ -1,31 +1,41 @@
-cat << 'EOF' > tests/test_blockchain_corruption.c
 #include <stdio.h>
 #include <string.h>
 #include "blockchain.h"
 
 int main(void) {
     Blockchain chain;
+
     if (!initBlockchain(&chain, 2)) {
-        fprintf(stderr, "initBlockchain a echoue\n");
+        fprintf(stderr, "ERREUR : initialisation impossible\n");
         return 1;
     }
 
     ChainValidationReport report;
-    memset(&report, 0, sizeof(report));
-    int ok = validateChain(&chain, &report);
-    printf("Avant corruption: valid=%d status=%d index=%zu reason=%s\n",
-           ok, report.status, report.failed_index, report.reason);
 
-    if (chain.head != NULL) {
-        chain.head->hash[0] = (chain.head->hash[0] == '0') ? '1' : '0';
+    if (!validateChain(&chain, &report)) {
+        fprintf(stderr, "ERREUR : blockchain invalide avant corruption\n");
+        freeBlockchain(&chain);
+        return 1;
     }
 
-    memset(&report, 0, sizeof(report));
-    ok = validateChain(&chain, &report);
-    printf("Apres corruption: valid=%d status=%d index=%zu reason=%s\n",
-           ok, report.status, report.failed_index, report.reason);
+    printf("Avant corruption : chaine valide\n");
+
+    chain.head->hash[0] =
+        (chain.head->hash[0] == '0') ? '1' : '0';
+
+    int valid = validateChain(&chain, &report);
+
+    printf("Apres corruption : valid=%d, status=%d, reason=%s\n",
+           valid, report.status, report.reason);
+
+    if (valid || report.status != CHAIN_ERR_BLOCK_HASH_MISMATCH) {
+        fprintf(stderr, "TEST ECHOUE : corruption non detectee correctement\n");
+        freeBlockchain(&chain);
+        return 1;
+    }
+
+    printf("TEST CORRUPTION : REUSSI\n");
 
     freeBlockchain(&chain);
     return 0;
 }
-EOF
