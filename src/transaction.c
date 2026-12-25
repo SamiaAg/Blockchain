@@ -1,13 +1,15 @@
 
 #include "transaction.h"
+#include "blockchain.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include <inttypes.h>
+#include <limits.h>
 
-/* Internal helper to create a transaction */
+/* Internal creation helper */
 static Transaction *createTransactionInternal(
     int id,
     const char *sender,
@@ -33,20 +35,18 @@ static Transaction *createTransactionInternal(
     }
 
     t->tx_id = id;
-
     strcpy(t->sender, sender);
     strcpy(t->receiver, receiver);
 
     t->amount = amount;
     t->timestamp = (int64_t)time(NULL);
     t->is_reward = is_reward;
-
     t->next = NULL;
 
     return t;
 }
 
-/* Create a normal transaction */
+/* Normal transaction */
 Transaction *createTransaction(
     int id,
     const char *sender,
@@ -58,7 +58,7 @@ Transaction *createTransaction(
     );
 }
 
-/* Create a reward transaction */
+/* Reward transaction */
 Transaction *createRewardTransaction(
     int id,
     const char *sender,
@@ -70,16 +70,13 @@ Transaction *createRewardTransaction(
     );
 }
 
-/* Add a transaction to the Mempool */
+/* Add a transaction to Mempool */
 int addTransaction(
     Transaction **head,
     Transaction *newTransaction
 ) {
-    if (head == NULL || newTransaction == NULL) {
-        return 0;
-    }
-
-    if (newTransaction->next != NULL) {
+    if (head == NULL || newTransaction == NULL ||
+        newTransaction->next != NULL) {
         return 0;
     }
 
@@ -106,11 +103,149 @@ int addTransaction(
     }
 
     current->next = newTransaction;
+    return 1;
+}
+
+/* Safe balance addition */
+static int addAmount(int64_t *balance, int64_t amount) {
+    if (amount <= 0 || *balance > INT64_MAX - amount) {
+        return 0;
+    }
+
+    *balance += amount;
+    return 1;
+}
+
+/* Safe balance subtraction */
+static int subtractAmount(int64_t *balance, int64_t amount) {
+    if (amount <= 0 || *balance < INT64_MIN + amount) {
+        return 0;
+    }
+
+    *balance -= amount;
+    return 1;
+}
+
+/*
+ * Calculate confirmed balance from Blockchain,
+ * then subtract pending outgoing normal transactions.
+ *
+ * Pending incoming transactions are NOT counted.
+ */
+int getBalance(
+    const struct Blockchain *chain,
+    const Transaction *mempool,
+    const char *address,
+    int64_t *balance
+) {
+    if (chain == NULL || address == NULL ||
+        address[0] == '\0' || balance == NULL ||
+        strlen(address) >= ADDRESS_LENGTH) {
+        return 0;
+    }
+
+    *balance = 0;
+
+    /* Confirmed transactions in blocks */
+    for (const Block *block = chain->head;
+         block != NULL;
+         block = block->next) {
+
+        for (const Transaction *tx = block->transactions;
+             tx != NULL;
+             tx = tx->next) {
+
+            if (tx->amount <= 0) {
+                return 0;
+            }
+
+            /* Receiver receives the amount */
+            if (strcmp(tx->receiver, address) == 0) {
+                if (!addAmount(balance, tx->amount)) {
+                    return 0;
+                }
+            }
+
+            /* Normal sender pays the amount */
+            if (!isRewardTransaction(tx) &&
+                strcmp(tx->sender, address) == 0) {
+
+                if (!subtractAmount(balance, tx->amount)) {
+                    return 0;
+                }
+            }
+        }
+    }
+
+    /* Pending outgoing transactions */
+    for (const Transaction *tx = mempool;
+         tx != NULL;
+         tx = tx->next) {
+
+        if (tx->amount <= 0) {
+            return 0;
+        }
+
+        if (!isRewardTransaction(tx) &&
+            strcmp(tx->sender, address) == 0) {
+
+            if (!subtractAmount(balance, tx->amount)) {
+                return 0;
+            }
+        }
+    }
 
     return 1;
 }
 
-/* Display all transactions */
+/* Check whether a sender has enough available funds */
+int hasSufficientBalance(
+    const struct Blockchain *chain,
+    const Transaction *mempool,
+    const char *sender,
+    int64_t amount
+) {
+    if (chain == NULL || sender == NULL ||
+        sender[0] == '\0' || amount <= 0) {
+        return 0;
+    }
+
+    int64_t balance;
+
+    if (!getBalance(chain, mempool, sender, &balance)) {
+        return 0;
+    }
+
+    return balance >= amount;
+}
+
+/*
+ * Validate balance before adding a normal transaction.
+ * Reward transactions are exempt from normal balance checks.
+ */
+int addTransactionWithBalance(
+    const struct Blockchain *chain,
+    Transaction **head,
+    Transaction *newTransaction
+) {
+    if (head == NULL || newTransaction == NULL) {
+        return 0;
+    }
+
+    if (!isRewardTransaction(newTransaction)) {
+        if (!hasSufficientBalance(
+                chain,
+                *head,
+                newTransaction->sender,
+                newTransaction->amount)) {
+            return 0;
+        }
+    }
+
+    return addTransaction(head, newTransaction);
+}
+
+/* Display Mempool */
 void displayTransactions(const Transaction *head) {
     if (head == NULL) {
         printf("Mempool is empty.\n");
@@ -123,7 +258,7 @@ void displayTransactions(const Transaction *head) {
         printf("Transaction ID: %d\n", current->tx_id);
         printf("Sender: %s\n", current->sender);
         printf("Receiver: %s\n", current->receiver);
-        printf("Amount: %" PRId64 " centimes\n", current->amount);
+        printf("Amount: %" PRId64 "\n", current->amount);
         printf("Timestamp: %" PRId64 "\n", current->timestamp);
         printf("Reward: %s\n",
                current->is_reward ? "Yes" : "No");
@@ -171,7 +306,6 @@ int detachTransactions(
         }
     }
 
-    /* Detach selected transactions */
     Transaction *resultHead = NULL;
     Transaction *resultTail = NULL;
 
@@ -197,11 +331,37 @@ int detachTransactions(
     }
 
     *detached = resultHead;
-
     return 1;
 }
 
-/* Serialize a transaction for hashing and Ledger */
+/*
+ * Transfer the complete Mempool list to a new block.
+ *
+ * Success: Blockchain owns the transactions.
+ * Failure: Mempool keeps ownership.
+ */
+int appendMempoolToBlock(
+    struct Blockchain *chain,
+    Transaction **mempool,
+    int difficulty
+) {
+    if (chain == NULL || mempool == NULL ||
+        *mempool == NULL) {
+        return 0;
+    }
+
+    if (appendBlock(chain, *mempool, difficulty)) {
+        /* Do not free the transactions.
+           Blockchain now owns them. */
+        *mempool = NULL;
+        return 1;
+    }
+
+    /* On failure, Mempool remains unchanged. */
+    return 0;
+}
+
+/* Serialize a transaction */
 int serializeTransaction(
     const Transaction *t,
     char *buffer,
@@ -231,7 +391,7 @@ int serializeTransaction(
     return 1;
 }
 
-/* Free all transactions */
+/* Free a linked list of transactions */
 void destroyMempool(Transaction **head) {
     if (head == NULL) {
         return;
@@ -247,3 +407,4 @@ void destroyMempool(Transaction **head) {
 
     *head = NULL;
 }
+
