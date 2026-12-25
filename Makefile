@@ -12,6 +12,7 @@ TEST_MERKLE_SHA256 = test_merkle_sha256
 TEST_MERKLE_FULL = test_merkle_full
 TEST_LEDGER = test_ledger
 TEST_INTEGRATION = test_integration
+TEST_CORRUPTION = test_blockchain_corruption
 
 all: $(TARGET)
 
@@ -36,7 +37,10 @@ $(TEST_LEDGER): src/sha256.c src/merkle_sha256.c src/merkle.c src/transaction.c 
 $(TEST_INTEGRATION): src/sha256.c src/merkle_sha256.c src/merkle.c src/transaction.c src/blockchain.c src/ledger.c tests/test_integration.c
 	$(CC) $(CFLAGS) $^ -o $@
 
-test: $(TEST_MERKLE) $(TEST_SHA256) $(TEST_MERKLE_SHA256) $(TEST_MERKLE_FULL) $(TEST_LEDGER) $(TEST_INTEGRATION)
+$(TEST_CORRUPTION): src/sha256.c src/merkle_sha256.c src/merkle.c src/transaction.c src/blockchain.c tests/test_blockchain_corruption.c
+	$(CC) $(CFLAGS) $^ -o $@
+
+test: $(TEST_MERKLE) $(TEST_SHA256) $(TEST_MERKLE_SHA256) $(TEST_MERKLE_FULL) $(TEST_LEDGER) $(TEST_INTEGRATION) $(TEST_CORRUPTION)
 	./$(TEST_MERKLE)
 	./$(TEST_SHA256)
 	./$(TEST_MERKLE_SHA256)
@@ -44,12 +48,13 @@ test: $(TEST_MERKLE) $(TEST_SHA256) $(TEST_MERKLE_SHA256) $(TEST_MERKLE_FULL) $(
 	mkdir -p data
 	./$(TEST_LEDGER)
 	./$(TEST_INTEGRATION)
+	./$(TEST_CORRUPTION)
 
 run: $(TARGET)
 	./$(TARGET)
 
 clean:
-	rm -f $(OBJ) $(TEST_MERKLE) $(TEST_SHA256) $(TEST_MERKLE_SHA256) $(TEST_MERKLE_FULL) $(TEST_LEDGER) $(TEST_INTEGRATION)
+	rm -f $(OBJ) $(TEST_MERKLE) $(TEST_SHA256) $(TEST_MERKLE_SHA256) $(TEST_MERKLE_FULL) $(TEST_LEDGER) $(TEST_INTEGRATION) $(TEST_CORRUPTION)
 
 fclean: clean
 	rm -f $(TARGET)
