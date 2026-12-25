@@ -1,3 +1,4 @@
+
 CC = gcc
 CFLAGS = -Wall -Wextra -Werror -std=c11 -Iinclude
 
@@ -13,11 +14,12 @@ TEST_MERKLE_FULL = test_merkle_full
 TEST_LEDGER = test_ledger
 TEST_INTEGRATION = test_integration
 TEST_CORRUPTION = test_blockchain_corruption
+TEST_TRANSACTION = test_transaction
 
 all: $(TARGET)
 
 $(TARGET): $(OBJ)
-	$(CC) $(CFLAGS) -o $(TARGET) $(OBJ)
+	$(CC) $(CFLAGS) -o $@ $^
 
 $(TEST_MERKLE): src/merkle.c tests/test_merkle.c include/merkle.h
 	$(CC) $(CFLAGS) $^ -o $@
@@ -40,7 +42,10 @@ $(TEST_INTEGRATION): src/sha256.c src/merkle_sha256.c src/merkle.c src/transacti
 $(TEST_CORRUPTION): src/sha256.c src/merkle_sha256.c src/merkle.c src/transaction.c src/blockchain.c tests/test_blockchain_corruption.c
 	$(CC) $(CFLAGS) $^ -o $@
 
-test: $(TEST_MERKLE) $(TEST_SHA256) $(TEST_MERKLE_SHA256) $(TEST_MERKLE_FULL) $(TEST_LEDGER) $(TEST_INTEGRATION) $(TEST_CORRUPTION)
+$(TEST_TRANSACTION): src/sha256.c src/merkle_sha256.c src/merkle.c src/transaction.c src/blockchain.c tests/test_transaction.c
+	$(CC) $(CFLAGS) $^ -o $@
+
+test: $(TEST_MERKLE) $(TEST_SHA256) $(TEST_MERKLE_SHA256) $(TEST_MERKLE_FULL) $(TEST_LEDGER) $(TEST_INTEGRATION) $(TEST_CORRUPTION) $(TEST_TRANSACTION)
 	./$(TEST_MERKLE)
 	./$(TEST_SHA256)
 	./$(TEST_MERKLE_SHA256)
@@ -49,12 +54,13 @@ test: $(TEST_MERKLE) $(TEST_SHA256) $(TEST_MERKLE_SHA256) $(TEST_MERKLE_FULL) $(
 	./$(TEST_LEDGER)
 	./$(TEST_INTEGRATION)
 	./$(TEST_CORRUPTION)
+	./$(TEST_TRANSACTION)
 
 run: $(TARGET)
 	./$(TARGET)
 
 clean:
-	rm -f $(OBJ) $(TEST_MERKLE) $(TEST_SHA256) $(TEST_MERKLE_SHA256) $(TEST_MERKLE_FULL) $(TEST_LEDGER) $(TEST_INTEGRATION) $(TEST_CORRUPTION)
+	rm -f $(OBJ) $(TEST_MERKLE) $(TEST_SHA256) $(TEST_MERKLE_SHA256) $(TEST_MERKLE_FULL) $(TEST_LEDGER) $(TEST_INTEGRATION) $(TEST_CORRUPTION) $(TEST_TRANSACTION)
 
 fclean: clean
 	rm -f $(TARGET)
