@@ -7,6 +7,8 @@
 
 #define ADDRESS_LENGTH 50
 
+struct Blockchain;
+
 typedef struct Transaction {
     int tx_id;
     char sender[ADDRESS_LENGTH];
@@ -17,7 +19,7 @@ typedef struct Transaction {
     struct Transaction *next;
 } Transaction;
 
-/* Creation of a normal transaction */
+/* Creation */
 Transaction *createTransaction(
     int id,
     const char *sender,
@@ -25,7 +27,6 @@ Transaction *createTransaction(
     int64_t amount
 );
 
-/* Creation of a reward transaction */
 Transaction *createRewardTransaction(
     int id,
     const char *sender,
@@ -33,16 +34,20 @@ Transaction *createRewardTransaction(
     int64_t amount
 );
 
-/* Addition to Mempool */
+/* Mempool */
 int addTransaction(
     Transaction **head,
     Transaction *newTransaction
 );
 
-/* Display transactions */
+int addTransactionWithBalance(
+    const struct Blockchain *chain,
+    Transaction **head,
+    Transaction *newTransaction
+);
+
 void displayTransactions(const Transaction *head);
 
-/* Detach selected transactions without freeing them */
 int detachTransactions(
     Transaction **mempool,
     const int tx_ids[],
@@ -50,14 +55,36 @@ int detachTransactions(
     Transaction **detached
 );
 
-/* Serialize a transaction for hashing */
+/* Balance and validation */
+int getBalance(
+    const struct Blockchain *chain,
+    const Transaction *mempool,
+    const char *address,
+    int64_t *balance
+);
+
+int hasSufficientBalance(
+    const struct Blockchain *chain,
+    const Transaction *mempool,
+    const char *sender,
+    int64_t amount
+);
+
+/* Blockchain integration */
+int appendMempoolToBlock(
+    struct Blockchain *chain,
+    Transaction **mempool,
+    int difficulty
+);
+
+/* Serialization and memory */
 int serializeTransaction(
     const Transaction *t,
     char *buffer,
     size_t bufferSize
 );
 
-/* Free transactions */
 void destroyMempool(Transaction **head);
 
 #endif
+
