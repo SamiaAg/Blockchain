@@ -1,12 +1,12 @@
 # Blockchain Project
 
-## Présentation
+## 1. Présentation
 
-Ce projet consiste à concevoir et à implémenter une blockchain en langage C.
+Ce projet consiste à concevoir et à implémenter une blockchain pédagogique en langage C.
 
 Il permet de comprendre les principaux mécanismes d'une blockchain, notamment le hachage cryptographique, la gestion des transactions, l'arbre de Merkle et le mécanisme de Proof of Work.
 
-## Fonctionnalités
+## 2. Fonctionnalités
 
 - Implémentation de SHA-256.
 - Gestion des transactions et du Mempool.
@@ -14,16 +14,17 @@ Il permet de comprendre les principaux mécanismes d'une blockchain, notamment l
 - Création et validation des blocs.
 - Mécanisme de Proof of Work.
 - Sauvegarde et chargement du registre.
-- Détection des modifications non autorisées (Tamper Test).
+- Détection des modifications non autorisées.
 
-## Technologies utilisées
+## 3. Technologies utilisées
 
 - Langage C
 - GCC
+- Make
 - Git et GitHub
 - SHA-256
 
-## Organisation du projet
+## 4. Organisation du projet
 
 - `src/` : fichiers sources C.
 - `include/` : fichiers d'en-tête.
@@ -32,20 +33,43 @@ Il permet de comprendre les principaux mécanismes d'une blockchain, notamment l
 - `report/` : rapport du projet.
 - `video/` : éléments liés à la vidéo de présentation.
 
-## Compilation
+## 5. Compilation et exécution
 
-La compilation sera réalisée avec les options suivantes :
+### Prérequis
+- GCC
+- GNU Make
 
+### Compiler le projet
 ```bash
-gcc -Wall -Wextra -Werror -std=c11
+make
 ```
 
-Les instructions détaillées seront ajoutées après la mise en place du Makefile.
+### Exécuter l'application
+```bash
+./blockchain
+```
 
-## Membres du groupe
+### Exécuter les tests
+```bash
+make test
+```
 
-À compléter avec les noms des quatre membres.
+### Nettoyer les fichiers compilés
+```bash
+make clean
+```
 
-## Vidéo de présentation
+## 6. Membres du groupe
 
-Lien YouTube à ajouter après la réalisation de la vidéo.
+- Kaoutar : SHA-256 et Ledger.
+- Douaa : Transactions et Mempool.
+- Samia : Arbre de Merkle.
+- Firdaous : Blockchain et Proof of Work.
+
+## 7. Vidéo de présentation
+
+Lien YouTube : [À ajouter après la publication de la vidéo]
+
+## 8. Conclusion
+
+Ce projet permet de mettre en pratique les concepts fondamentaux de la blockchain à travers une implémentation modulaire en langage C.
