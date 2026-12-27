@@ -52,6 +52,29 @@ int main(void) {
           balance == 700,
           "Solde apres depense de 300");
 
+    /* Test double spending prevention */
+    Transaction *double_spend_pool = NULL;
+
+    Transaction *tx1 =
+        createTransaction(20, "Alice", "Charlie", 500);
+
+    Transaction *tx2 =
+        createTransaction(21, "Alice", "David", 300);
+
+    CHECK(tx1 != NULL && tx2 != NULL,
+          "Creation des transactions double spending");
+
+    CHECK(addTransactionWithBalance(
+        &chain, &double_spend_pool, tx1),
+        "Acceptation de la premiere transaction");
+
+    CHECK(!addTransactionWithBalance(
+        &chain, &double_spend_pool, tx2),
+        "Refus du double spending");
+
+    destroyMempool(&tx2);
+    destroyMempool(&double_spend_pool);
+
     Transaction *pending = createTransaction(
         3, "Alice", "Charlie", 200
     );
