@@ -1,6 +1,7 @@
+
 #include "sha256.h"
 #include <string.h>
-/* Les 64 constantes utilisees par SHA-256 */
+
 static const uint32_t K[64] = {
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5,
     0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -20,13 +21,11 @@ static const uint32_t K[64] = {
     0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
 };
 
-/* Rotation vers la droite */
 static uint32_t rotate_right(uint32_t x, unsigned int n)
 {
     return (x >> n) | (x << (32 - n));
 }
 
-/* Fonction principale de traitement d'un bloc de 512 bits */
 static void process_block(uint32_t state[8], const uint8_t block[64])
 {
     uint32_t w[64];
@@ -34,7 +33,6 @@ static void process_block(uint32_t state[8], const uint8_t block[64])
     uint32_t t1, t2;
     int i;
 
-    /* Transformer les 64 octets en 16 mots de 32 bits */
     for (i = 0; i < 16; i++) {
         w[i] = ((uint32_t)block[i * 4] << 24)
              | ((uint32_t)block[i * 4 + 1] << 16)
@@ -42,7 +40,6 @@ static void process_block(uint32_t state[8], const uint8_t block[64])
              | (uint32_t)block[i * 4 + 3];
     }
 
-    /* Completer le tableau de 16 a 64 mots */
     for (i = 16; i < 64; i++) {
         uint32_t s0 = rotate_right(w[i - 15], 7)
                     ^ rotate_right(w[i - 15], 18)
@@ -55,7 +52,6 @@ static void process_block(uint32_t state[8], const uint8_t block[64])
         w[i] = w[i - 16] + s0 + w[i - 7] + s1;
     }
 
-    /* Initialiser les variables de travail */
     a = state[0];
     b = state[1];
     c = state[2];
@@ -65,7 +61,6 @@ static void process_block(uint32_t state[8], const uint8_t block[64])
     g = state[6];
     h = state[7];
 
-    /* Effectuer les 64 tours */
     for (i = 0; i < 64; i++) {
         uint32_t S1 = rotate_right(e, 6)
                     ^ rotate_right(e, 11)
@@ -93,7 +88,6 @@ static void process_block(uint32_t state[8], const uint8_t block[64])
         a = t1 + t2;
     }
 
-    /* Ajouter les resultats aux valeurs precedentes */
     state[0] += a;
     state[1] += b;
     state[2] += c;
@@ -104,7 +98,6 @@ static void process_block(uint32_t state[8], const uint8_t block[64])
     state[7] += h;
 }
 
-/* Fonction publique SHA-256 */
 void sha256(const uint8_t *message, size_t length, uint8_t hash[32])
 {
     uint32_t state[8] = {
@@ -119,12 +112,19 @@ void sha256(const uint8_t *message, size_t length, uint8_t hash[32])
     size_t remaining;
     uint64_t bit_length = (uint64_t)length * 8;
 
-    /* Traiter les blocs complets de 64 octets */
+    if (hash == NULL) {
+        return;
+    }
+
+    if (message == NULL && length > 0) {
+        memset(hash, 0, 32);
+        return;
+    }
+
     for (i = 0; i + 64 <= length; i += 64) {
         process_block(state, message + i);
     }
 
-    /* Copier les octets restants */
     remaining = length - i;
     memset(block, 0, 64);
 
@@ -132,23 +132,19 @@ void sha256(const uint8_t *message, size_t length, uint8_t hash[32])
         memcpy(block, message + i, remaining);
     }
 
-    /* Ajouter le bit 1 apres le message */
     block[remaining] = 0x80;
 
-    /* Si le bloc ne peut pas contenir la longueur, le traiter */
     if (remaining >= 56) {
         process_block(state, block);
         memset(block, 0, 64);
     }
 
-    /* Ajouter la longueur du message sur 64 bits */
     for (int j = 0; j < 8; j++) {
         block[63 - j] = (uint8_t)(bit_length >> (j * 8));
     }
 
     process_block(state, block);
 
-    /* Convertir les 8 valeurs de 32 bits en 32 octets */
     for (i = 0; i < 8; i++) {
         hash[i * 4]     = (uint8_t)(state[i] >> 24);
         hash[i * 4 + 1] = (uint8_t)(state[i] >> 16);
